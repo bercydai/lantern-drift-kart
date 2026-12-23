@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lantern Drift: Kuroshio Night Market</title>
+  <link rel="stylesheet" href="./styles/hud.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <canvas id="vfx-canvas"></canvas>
+
+  <div class="hud-layer">
+    <div class="hud-top-left">
+      <div class="glass-panel track-badge">
+        <div id="hud-track-name">KUROSHIO NIGHT MARKET</div>
+        <div id="hud-track-sub">Elevated Harbor Canal · Lantern Viaduct</div>
+      </div>
+      <div class="glass-panel minimap-wrap">
+        <canvas id="minimap-canvas" width="170" height="144"></canvas>
+        <div class="minimap-legend">--- SHORTCUT</div>
+      </div>
+    </div>
+
+    <div class="hud-top-right">
+      <div id="hud-item-slot" class="glass-panel" title="Click or press E to fire item">
+        <div id="hud-item-icon">◈</div>
+        <div id="hud-item-name">NO ITEM</div>
+        <div id="hud-item-hint">HIT PRISM GATE</div>
+      </div>
+
+      <div class="telemetry-stack">
+        <div class="pos-lap-row">
+          <div class="glass-panel pos-card first-place">
+            <div>
+              <span class="pos-label">POS</span>
+              <span id="hud-pos-num">1</span><span id="hud-pos-suf">ST</span><span class="pos-of">/6</span>
+            </div>
+          </div>
+          <div class="glass-panel lap-card">
+            <span class="lap-label">LAP</span>
+            <div id="hud-lap-val">1 / 3</div>
+            <div id="hud-timer-val">00:00.00</div>
+          </div>
+        </div>
+        <div class="utility-btns">
+          <button id="btn-cam" class="icon-btn" type="button" title="Cycle Camera (C)">CAM</button>
+          <button id="btn-mute" class="icon-btn" type="button" title="Mute Audio (M)">🔊</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="hud-countdown" class="hidden">3</div>
+    <div id="hud-event-banner" class="hidden"></div>
+    <div id="hud-threat-alert" class="hidden">⚠ INCOMING SEEKER</div>
+
+    <div class="glass-panel hud-bottom-right">
+      <div class="speed-row">
+        <div>
+          <span id="hud-speed-num">0</span>
+          <span class="speed-unit">KM/H</span>
+        </div>
+        <span id="hud-boost-tag">SHIFT · DRIFT</span>
+      </div>
+      <div class="drift-bar-track">
+        <div id="hud-drift-fill"></div>
+      </div>
+      <div id="hud-drift-label">HOLD SHIFT TO DRIFT</div>
+    </div>
+  </div>
+
+  <div id="start-overlay">
+    <div class="poster-header">
+      <div class="poster-kicker">ORIGINAL 3D HARBOR KART CIRCUIT · 3 TRACKS</div>
+      <div class="poster-title">LANTERN DRIFT</div>
+      <div class="poster-tagline">DRIFT THE VIADUCT · STEAL THE PIER SHORTCUT · CLAIM 1ST</div>
+    </div>
+
+    <div class="glass-panel start-dock">
+      <div id="track-selector" class="track-pills"></div>
+      <div class="start-actions">
+        <button id="btn-start-race" class="primary-cta" type="button">LAUNCH RACE</button>
+        <div class="controls-line">
+          <b>WASD / ARROWS</b> Drive · <b>SHIFT / SPACE</b> Drift Boost · <b>E / CLICK</b> Item · <b>C</b> Cam
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="finish-overlay" class="hidden">
+    <div class="glass-panel finish-card">
+      <div id="finish-title" class="champion">1ST PLACE · CHAMPION</div>
+      <div id="finish-sub">KUROSHIO NIGHT MARKET · LAP 3/3 COMPLETE</div>
+      <div id="finish-stats"></div>
+      <table class="results-table">
+        <tbody id="finish-table"></tbody>
+      </table>
+      <div class="finish-footer">
+        <button id="btn-race-again" class="primary-cta" type="button">RACE AGAIN</button>
+        <div id="finish-track-selector" class="track-pills"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

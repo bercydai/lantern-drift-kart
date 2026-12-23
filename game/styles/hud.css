@@ -1,0 +1,602 @@
+/* Lantern Drift: Kuroshio Night Market — High-contrast cinematic arcade racing HUD */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #070d1f;
+  color: #f4f8ff;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+#game-canvas,
+#vfx-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#vfx-canvas {
+  pointer-events: none;
+}
+
+.hud-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.glass-panel {
+  background: linear-gradient(155deg, rgba(10, 17, 36, 0.84), rgba(16, 26, 52, 0.72));
+  border: 1.5px solid rgba(102, 224, 255, 0.38);
+  border-radius: 14px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* Top-left: Track label + real-time minimap */
+.hud-top-left {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.track-badge {
+  padding: 8px 14px;
+  border-left: 4px solid #ff7b29;
+}
+
+#hud-track-name {
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #ffe8b8;
+}
+
+#hud-track-sub {
+  font-size: 11px;
+  color: #8fd9ff;
+  letter-spacing: 0.04em;
+  margin-top: 2px;
+}
+
+.minimap-wrap {
+  width: 178px;
+  height: 152px;
+  padding: 6px;
+  position: relative;
+}
+
+#minimap-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.minimap-legend {
+  position: absolute;
+  bottom: 5px;
+  right: 8px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #36ffba;
+}
+
+/* Top-right: Position, Lap Counter, Stopwatch, Item Slot */
+.hud-top-right {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.telemetry-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.pos-lap-row {
+  display: flex;
+  gap: 10px;
+}
+
+.pos-card {
+  padding: 8px 16px;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  border-color: rgba(255, 198, 71, 0.55);
+}
+
+.pos-card.first-place {
+  background: linear-gradient(155deg, rgba(64, 34, 12, 0.9), rgba(24, 16, 36, 0.85));
+  border-color: #ffc847;
+  box-shadow: 0 0 22px rgba(255, 200, 71, 0.35);
+}
+
+.pos-label, .lap-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #9ec0e6;
+  display: block;
+}
+
+#hud-pos-num {
+  font-size: 38px;
+  font-weight: 900;
+  line-height: 0.95;
+  color: #ffc847;
+  text-shadow: 0 2px 12px rgba(255, 180, 40, 0.5);
+}
+
+#hud-pos-suf {
+  font-size: 14px;
+  font-weight: 900;
+  color: #ffe8b8;
+}
+
+.pos-of {
+  font-size: 13px;
+  font-weight: 700;
+  color: #88a8cc;
+  margin-left: 3px;
+}
+
+.lap-card {
+  padding: 8px 16px;
+  text-align: right;
+  border-color: rgba(0, 240, 255, 0.5);
+}
+
+#hud-lap-val {
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1.05;
+  color: #ffffff;
+  letter-spacing: 0.04em;
+}
+
+#hud-timer-val {
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #7eeeff;
+  margin-top: 2px;
+}
+
+/* Item Slot */
+#hud-item-slot {
+  width: 112px;
+  padding: 9px 8px;
+  text-align: center;
+  border: 2px solid rgba(130, 175, 230, 0.45);
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+#hud-item-slot:hover {
+  transform: scale(1.04);
+}
+
+#hud-item-icon {
+  font-size: 34px;
+  line-height: 1.1;
+  filter: drop-shadow(0 0 10px rgba(255, 200, 71, 0.55));
+}
+
+#hud-item-name {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #fff6e0;
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#hud-item-hint {
+  font-size: 9px;
+  font-weight: 700;
+  color: #7ad8ff;
+  margin-top: 2px;
+}
+
+.utility-btns {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.icon-btn {
+  width: 34px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid rgba(120, 210, 255, 0.4);
+  background: rgba(10, 18, 36, 0.8);
+  color: #e8f6ff;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Bottom-right: Speedometer & 3-Tier Drift Charge */
+.hud-bottom-right {
+  position: absolute;
+  bottom: 18px;
+  right: 18px;
+  width: 224px;
+  padding: 12px 16px;
+}
+
+.speed-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+#hud-speed-num {
+  font-size: 42px;
+  font-weight: 900;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  text-shadow: 0 0 16px rgba(0, 240, 255, 0.45);
+}
+
+.speed-unit {
+  font-size: 12px;
+  font-weight: 800;
+  color: #84d6ff;
+  letter-spacing: 0.1em;
+}
+
+#hud-boost-tag {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #b7d2f0;
+}
+
+#hud-boost-tag.active {
+  background: linear-gradient(90deg, #00e5ff, #e040ff);
+  color: #08101e;
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.65);
+}
+
+.drift-bar-track {
+  margin-top: 9px;
+  height: 9px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+#hud-drift-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  transition: width 0.04s linear;
+}
+
+#hud-drift-label {
+  margin-top: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #9ab4d6;
+}
+
+/* Center countdown, event callouts & incoming threat alert */
+#hud-countdown {
+  position: absolute;
+  top: 24%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 112px;
+  font-weight: 900;
+  color: #ffc847;
+  text-shadow: 0 6px 32px rgba(255, 88, 30, 0.85), 0 0 12px #000;
+  letter-spacing: 0.06em;
+}
+
+#hud-countdown.go {
+  color: #36ffba;
+  text-shadow: 0 6px 36px rgba(0, 245, 160, 0.9), 0 0 12px #000;
+}
+
+#hud-event-banner {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 22px;
+  border-radius: 999px;
+  background: rgba(8, 14, 30, 0.88);
+  border: 2px solid #00f0ff;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+#hud-threat-alert {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 20px;
+  border-radius: 999px;
+  background: rgba(155, 16, 28, 0.92);
+  border: 2px solid #ffbe2e;
+  color: #fff9e6;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  box-shadow: 0 0 22px rgba(255, 45, 60, 0.7);
+}
+
+/* Start Grid Poster Overlay (frames the live 3D starting grid without covering the track!) */
+#start-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px 12px;
+}
+
+.poster-header {
+  text-align: center;
+  padding: 10px 28px 12px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(8, 13, 28, 0.82), rgba(8, 13, 28, 0.45));
+  border: 1.5px solid rgba(255, 196, 70, 0.48);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+}
+
+.poster-kicker {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.24em;
+  color: #36ffba;
+}
+
+.poster-title {
+  font-size: 40px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  line-height: 1.05;
+  background: linear-gradient(90deg, #fff5d6 0%, #ffc847 48%, #00f0ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.75));
+}
+
+.poster-tagline {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: #ffd79a;
+  margin-top: 3px;
+}
+
+.start-dock {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 18px;
+  max-width: 780px;
+}
+
+.track-pills {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.track-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(120, 210, 255, 0.38);
+  background: rgba(12, 22, 44, 0.86);
+  color: #cfe6ff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.track-pill.active {
+  background: linear-gradient(90deg, #ff5e2b, #ffc847);
+  border-color: #fff3d6;
+  color: #120d0a;
+  box-shadow: 0 0 16px rgba(255, 140, 40, 0.55);
+}
+
+.start-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.primary-cta {
+  padding: 8px 26px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #00e5ff, #36ffba);
+  color: #061420;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  box-shadow: 0 0 24px rgba(0, 240, 255, 0.55);
+}
+
+.controls-line {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #c5dcf5;
+  letter-spacing: 0.04em;
+}
+
+.controls-line b {
+  color: #ffc847;
+}
+
+/* Victory / Finish Podium Overlay */
+#finish-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, rgba(6, 12, 28, 0.18), rgba(5, 9, 20, 0.44));
+}
+
+.finish-card {
+  width: min(640px, 90vw);
+  padding: 20px 26px;
+  text-align: center;
+  background: linear-gradient(155deg, rgba(10, 17, 36, 0.86), rgba(16, 26, 52, 0.82));
+  border: 2px solid #ffc847;
+  box-shadow: 0 0 46px rgba(255, 196, 60, 0.38), 0 20px 55px rgba(0, 0, 0, 0.65);
+}
+
+#finish-title {
+  font-size: 40px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+}
+
+#finish-title.champion {
+  background: linear-gradient(90deg, #fff5c2, #ffc847, #36ffba);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+#finish-sub {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #7eeeff;
+  margin-top: 4px;
+}
+
+#finish-stats {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.stat-chip {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(110, 220, 255, 0.25);
+  border-radius: 10px;
+  padding: 8px 6px;
+}
+
+.stat-chip span {
+  display: block;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #93b7dc;
+}
+
+.stat-chip b {
+  display: block;
+  font-size: 15px;
+  font-weight: 900;
+  color: #fff6db;
+  margin-top: 3px;
+}
+
+.results-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+.results-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  text-align: left;
+}
+
+.results-table tr.row-player {
+  background: rgba(255, 200, 71, 0.18);
+  font-weight: 900;
+}
+
+.col-rank {
+  width: 58px;
+  font-weight: 900;
+  color: #ffc847;
+}
+
+.col-car {
+  color: #9bbbe0;
+}
+
+.col-time {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  color: #7ef2ff;
+}
+
+.swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  margin-right: 8px;
+  vertical-align: -1px;
+}
+
+.finish-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.hidden {
+  display: none !important;
+}
